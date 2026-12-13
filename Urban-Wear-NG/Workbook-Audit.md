@@ -12,7 +12,7 @@ Urban Wear NG demonstrates practical virtual-assistant tasks: customer records, 
 - Added filters and frozen header rows to key operational sheets.
 - Removed unnecessary blank columns from Scheduling and Task Tracker.
 - Standardised phone-number cells as text in Contact List, Scheduling and Order Management where applicable.
-- Corrected and recalculated summary formulas in September Customer Order Tracker, Order Management and Sales Reports.
+- Reviewed summary formulas in September Customer Order Tracker, Order Management and Sales Reports, and standardised the key formulas to the visible sample ranges.
 - Aligned task due dates with the Weekly Task Report period (28 September to 4 October 2026).
 - Improved the FAQ and customer-response reference-sheet layout with readable widths, wrapped text and clear headings.
 - Preserved the original fictional practice records.
@@ -20,9 +20,10 @@ Urban Wear NG demonstrates practical virtual-assistant tasks: customer records, 
 ## Key figures checked from the sample data
 
 ### September Customer Order Tracker
-- 8 orders.
+- 8 orders in rows 3 to 10.
 - 4 delivered, 3 pending and 1 cancelled.
 - Total order value: ₦320,000.
+- The main summary formulas already referenced the eight order rows correctly; the cleanup standardised the same ranges.
 
 ### Order Management
 - 10 orders.
@@ -52,4 +53,4 @@ Urban Wear NG demonstrates practical virtual-assistant tasks: customer records, 
 
 ## Integrity note
 
-The cleanup was automated with openpyxl in GitHub Actions and committed to the repository. Formulas are set to recalculate when opened in Excel or a compatible spreadsheet application. GitHub Actions' successful run confirms the script completed and committed the files; it does not replace a final visual review in Excel or Google Sheets.
+The cleanup was automated with openpyxl in GitHub Actions and committed to the repository. Formulas are set to recalculate when opened in Excel or a compatible spreadsheet application. The final CSV audit confirms the updated weekly dates and workbook sheet contents. GitHub Actions' successful run confirms the script completed and committed the files; it does not replace a final visual review in Excel or Google Sheets.
