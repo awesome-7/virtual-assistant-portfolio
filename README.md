@@ -26,7 +26,7 @@ Urban Wear NG is a simulated fashion-retail business used for this portfolio. Th
 - Scheduling and task coordination
 - Basic reporting and document preparation
 
-See [Services Overview](Skills/Services-Overview.md) for a summary of the services demonstrated.
+See [Services Overview](Skills/Services-Overview.md) for a summary of the services demonstrated, and read the [Workbook Audit](Urban-Wear-NG/Workbook-Audit.md) for the cleanup and quality checks.
 
 ## Tools
 
