@@ -1,0 +1,61 @@
+name: Portfolio workbook audit
+
+on:
+  push:
+    paths:
+      - '.github/workflows/portfolio-workbook-audit.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install workbook reader
+        run: pip install openpyxl
+      - name: Inspect workbooks
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from openpyxl import load_workbook
+          import csv
+          out = Path('audit-output')
+          out.mkdir()
+          lines = ['# Urban Wear NG workbook audit', '']
+          for path in sorted(Path('Urban-Wear-NG').glob('*.xlsx')):
+              wb = load_workbook(path, data_only=False, read_only=True)
+              lines += [f'## {path.name}', '']
+              for ws in wb.worksheets:
+                  rows = list(ws.iter_rows(values_only=True))
+                  lines += [f'### Sheet: {ws.title}', f'- Dimensions: {ws.max_row} rows x {ws.max_column} columns']
+                  if not rows:
+                      lines += ['- Empty sheet', '']
+                      continue
+                  headers = list(rows[0])
+                  lines += [f'- Headers: {headers!r}']
+                  nonempty_headers = [str(x).strip() for x in headers if x is not None and str(x).strip()]
+                  duplicates = sorted({x for x in nonempty_headers if nonempty_headers.count(x) > 1})
+                  if duplicates:
+                      lines += [f'- ISSUE: duplicate headers: {duplicates}']
+                  if any(x is None or not str(x).strip() for x in headers):
+                      lines += ['- ISSUE: blank header cell(s)']
+                  blank_rows = sum(1 for row in rows[1:] if not any(v is not None for v in row))
+                  lines += [f'- Fully blank data rows: {blank_rows}', f'- Sample rows: {rows[1:4]!r}', '']
+                  csv_path = out / f'{path.stem}__{ws.title}.csv'
+                  with csv_path.open('w', newline='', encoding='utf-8-sig') as f:
+                      writer = csv.writer(f)
+                      writer.writerows(rows)
+              wb.close()
+          (out / 'audit-report.md').write_text('\n'.join(lines), encoding='utf-8')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: portfolio-workbook-audit
+          path: audit-output/
+          retention-days: 3
