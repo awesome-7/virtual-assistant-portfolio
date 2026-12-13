@@ -17,6 +17,8 @@ A simulated business project demonstrating:
 - Sales reporting
 - Customer support
 
+[View the Urban Wear NG project overview](virtual-assistant-portfolio/Urban-Wear-NG/Project-Overview.md).
+
 ## Tools
 
 - Google Sheets
