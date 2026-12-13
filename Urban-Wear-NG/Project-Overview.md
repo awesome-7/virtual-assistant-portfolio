@@ -29,6 +29,10 @@ Urban Wear NG is a practice fashion-retail business scenario. This project demon
 - Scheduling and task coordination
 - Basic sales and task reporting
 
+## Quality checks
+
+The workbooks have been reviewed and cleaned for consistent structure, filters, frozen headers, date alignment and key summary formulas. See the [Workbook Audit](Workbook-Audit.md) for the audit scope, sample figures and remaining recommendations.
+
 ## Project scope
 
 This is a portfolio practice exercise, not evidence of employment by or work completed for a real client. The workbook contents should be checked and anonymised before public sharing.
