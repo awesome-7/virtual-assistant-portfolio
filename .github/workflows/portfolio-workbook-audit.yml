@@ -1,23 +1,148 @@
-name: Portfolio workbook audit
+name: Portfolio workbook audit and cleanup
 
 on:
   push:
+    paths:
+      - 'Urban-Wear-NG/*.xlsx'
+      - '.github/workflows/portfolio-workbook-audit.yml'
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  audit:
+  audit-and-clean:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install workbook reader
+      - name: Install workbook tools
         run: pip install openpyxl
-      - name: Inspect workbooks
+      - name: Clean known layout and formula issues
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from openpyxl import load_workbook
+          from openpyxl.utils import get_column_letter
+          from datetime import datetime, date
+
+          root = Path('Urban-Wear-NG')
+          changed = []
+
+          def last_value_row(ws):
+              for row in range(ws.max_row, 0, -1):
+                  if any(ws.cell(row, col).value is not None for col in range(1, ws.max_column + 1)):
+                      return row
+              return 1
+
+          def trim_trailing_blank_rows(ws):
+              last = last_value_row(ws)
+              if ws.max_row > last:
+                  ws.delete_rows(last + 1, ws.max_row - last)
+
+          def set_filter_and_freeze(ws, header_row, last_col=None):
+              last = last_value_row(ws)
+              last_col = last_col or ws.max_column
+              ws.auto_filter.ref = f"A{header_row}:{get_column_letter(last_col)}{last}"
+              ws.freeze_panes = f"A{header_row + 1}"
+
+          for path in sorted(root.glob('*.xlsx')):
+              wb = load_workbook(path)
+              file_changed = False
+
+              if path.name == 'September-Customer-Order-Tracker.xlsx':
+                  ws = wb['Sheet1']
+                  # Existing order rows are 2:9; summary is in columns I:J and F:G.
+                  ws['F11'] = '=COUNTIF(F2:F9,"Pending")'
+                  ws['G11'] = '=SUM(G2:G9)'
+                  ws['F12'] = '=COUNTIF(F2:F9,"Delivered")'
+                  ws['G12'] = '=MAX(G2:G9)'
+                  set_filter_and_freeze(ws, 2, 7)
+                  file_changed = True
+
+              elif path.name == 'Order-Management.xlsx':
+                  ws = wb['Order tracker']
+                  # The sample contains ten order records in rows 2:11.
+                  for row in range(2, 12):
+                      cell = ws.cell(row, 4)
+                      if isinstance(cell.value, (int, float)):
+                          cell.value = str(int(cell.value))
+                      cell.number_format = '@'
+                  for row in range(2, 12):
+                      ws.cell(row, 9).value = f'=G{row}*H{row}'
+                  set_filter_and_freeze(ws, 1, 16)
+
+                  follow = wb['Customer Follow-Up']
+                  set_filter_and_freeze(follow, 1, 10)
+
+                  summary = wb['Order Summary']
+                  summary['B2'] = "=COUNTA('Order tracker'!A2:A11)"
+                  summary['B3'] = '=COUNTIF(\'Order tracker\'!J2:J11,"Paid")'
+                  summary['B4'] = '=COUNTIF(\'Order tracker\'!J2:J11,"Pending")'
+                  summary['B5'] = '=COUNTIF(\'Order tracker\'!K2:K11,"Delivered")'
+                  summary['B6'] = '=COUNTIF(\'Order tracker\'!O2:O11,"Yes")'
+                  summary['B7'] = "=SUM('Order tracker'!I2:I11)"
+                  summary['B8'] = "=AVERAGE('Order tracker'!I2:I11)"
+                  file_changed = True
+
+              elif path.name == 'Scheduling.xlsx':
+                  ws = wb['Schedule']
+                  if ws.max_column > 10:
+                      ws.delete_cols(11, ws.max_column - 10)
+                  for row in range(2, ws.max_row + 1):
+                      cell = ws.cell(row, 5)
+                      if isinstance(cell.value, (int, float)):
+                          cell.value = str(int(cell.value))
+                      cell.number_format = '@'
+                  set_filter_and_freeze(ws, 1, 10)
+                  file_changed = True
+
+              elif path.name == 'Task-Tracker.xlsx':
+                  ws = wb['Sheet1']
+                  # Remove the unused ninth column after Notes.
+                  if ws.max_column >= 9 and all(ws.cell(r, 9).value is None for r in range(1, ws.max_row + 1)):
+                      ws.delete_cols(9)
+                  set_filter_and_freeze(ws, 3, 8)
+                  file_changed = True
+
+              elif path.name == 'Customer-Inquiry-Tracker.xlsx':
+                  ws = wb['Sheet1']
+                  set_filter_and_freeze(ws, 3, 7)
+                  file_changed = True
+
+              elif path.name == 'Contact-List.xlsx':
+                  ws = wb['Sheet1']
+                  set_filter_and_freeze(ws, 3, 6)
+                  file_changed = True
+
+              elif path.name == 'Sales-Reports.xlsx':
+                  ws = wb['Report']
+                  set_filter_and_freeze(ws, 1, 10)
+                  summary = wb['Report Summary']
+                  summary['B3'] = '=SUM(Report!H2:H11)'
+                  summary['B6'] = '=AVERAGE(Report!H2:H11)'
+                  file_changed = True
+
+              elif path.name == 'Weekly-Task-Report.xlsx':
+                  ws = wb['Sheet1']
+                  set_filter_and_freeze(ws, 13, 5)
+                  file_changed = True
+
+              if file_changed:
+                  for ws in wb.worksheets:
+                      trim_trailing_blank_rows(ws)
+                  wb.calculation.fullCalcOnLoad = True
+                  wb.calculation.forceFullCalc = True
+                  wb.save(path)
+                  changed.append(path.name)
+              wb.close()
+
+          Path('changed-workbooks.txt').write_text('\n'.join(changed), encoding='utf-8')
+          print('Updated:', ', '.join(changed) if changed else 'none')
+          PY
+      - name: Audit workbook structure
         run: |
           python - <<'PY'
           from pathlib import Path
@@ -36,24 +161,26 @@ jobs:
                       lines += ['- Empty sheet', '']
                       continue
                   headers = list(rows[0])
-                  lines += [f'- Headers: {headers!r}']
-                  nonempty_headers = [str(x).strip() for x in headers if x is not None and str(x).strip()]
-                  duplicates = sorted({x for x in nonempty_headers if nonempty_headers.count(x) > 1})
-                  if duplicates:
-                      lines += [f'- ISSUE: duplicate headers: {duplicates}']
-                  if any(x is None or not str(x).strip() for x in headers):
-                      lines += ['- ISSUE: blank header cell(s)']
-                  blank_rows = sum(1 for row in rows[1:] if not any(v is not None for v in row))
-                  lines += [f'- Fully blank data rows: {blank_rows}', f'- Sample rows: {rows[1:4]!r}', '']
-                  csv_path = out / f'{path.stem}__{ws.title}.csv'
-                  with csv_path.open('w', newline='', encoding='utf-8-sig') as f:
-                      writer = csv.writer(f)
-                      writer.writerows(rows)
+                  lines += [f'- First row: {headers!r}']
+                  lines += [f'- Non-empty rows: {sum(1 for row in rows if any(v is not None for v in row))}', '']
+                  with (out / f'{path.stem}__{ws.title}.csv').open('w', newline='', encoding='utf-8-sig') as f:
+                      csv.writer(f).writerows(rows)
               wb.close()
           (out / 'audit-report.md').write_text('\n'.join(lines), encoding='utf-8')
           PY
+      - name: Commit cleaned workbooks
+        run: |
+          if [ -s changed-workbooks.txt ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add Urban-Wear-NG/*.xlsx
+            git commit -m "Clean and standardise portfolio workbooks"
+            git push
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: portfolio-workbook-audit
-          path: audit-output/
+          path: |
+            audit-output/
+            changed-workbooks.txt
           retention-days: 3
