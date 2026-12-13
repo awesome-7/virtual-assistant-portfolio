@@ -2,8 +2,6 @@ name: Portfolio workbook audit
 
 on:
   push:
-    paths:
-      - '.github/workflows/portfolio-workbook-audit.yml'
   workflow_dispatch:
 
 permissions:
