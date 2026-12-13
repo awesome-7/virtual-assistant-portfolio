@@ -26,6 +26,8 @@ jobs:
           from pathlib import Path
           from openpyxl import load_workbook
           from openpyxl.utils import get_column_letter
+          from openpyxl.styles import Font, PatternFill, Alignment
+          from datetime import date
 
           root = Path('Urban-Wear-NG')
           changed = []
@@ -112,6 +114,10 @@ jobs:
                   if ws.max_column >= 9 and all(ws.cell(r, 9).value is None for r in range(1, ws.max_row + 1)):
                       ws.delete_cols(9)
                   set_filter_and_freeze(ws, 3, 8)
+                  task_dates = [date(2026,9,28), date(2026,9,28), date(2026,9,29), date(2026,9,30), date(2026,10,1), date(2026,10,2), date(2026,10,3), date(2026,10,4)]
+                  for row, due_date in zip(range(4, 12), task_dates):
+                      ws.cell(row, 6).value = due_date
+                      ws.cell(row, 6).number_format = 'dd mmm yyyy'
                   file_changed = True
 
               elif path.name == 'Customer-Inquiry-Tracker.xlsx':
@@ -135,9 +141,53 @@ jobs:
                   summary['B7'] = '=AVERAGE(Report!H2:H11)'
                   file_changed = True
 
+              elif path.name == 'Customer-FAQ.xlsx':
+                  ws = wb['Sheet1']
+                  ws.column_dimensions['A'].width = 105
+                  for row in range(1, ws.max_row + 1):
+                      cell = ws.cell(row, 1)
+                      if cell.value is not None:
+                          ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=9)
+                          cell.alignment = Alignment(wrap_text=True, vertical='top')
+                          text = str(cell.value)
+                          ws.row_dimensions[row].height = max(24, min(72, 18 * (len(text) // 105 + 1)))
+                          if row == 1:
+                              cell.font = Font(bold=True, size=16, color='FFFFFF')
+                              cell.fill = PatternFill('solid', fgColor='17365D')
+                          elif row in (2, 3):
+                              cell.font = Font(bold=True, color='17365D')
+                          elif text[:2].rstrip('.').isdigit():
+                              cell.font = Font(bold=True, color='1F4E78')
+                  file_changed = True
+
+              elif path.name == 'Customer-Response-Templates.xlsx':
+                  ws = wb['Sheet1']
+                  ws.column_dimensions['A'].width = 105
+                  for row in range(1, ws.max_row + 1):
+                      cell = ws.cell(row, 1)
+                      if cell.value is not None:
+                          ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=6)
+                          cell.alignment = Alignment(wrap_text=True, vertical='top')
+                          text = str(cell.value)
+                          ws.row_dimensions[row].height = max(22, min(90, 18 * (len(text) // 105 + 1)))
+                          if row == 1:
+                              cell.font = Font(bold=True, size=16, color='FFFFFF')
+                              cell.fill = PatternFill('solid', fgColor='17365D')
+                          elif row in (2, 3):
+                              cell.font = Font(bold=True, color='17365D')
+                          elif text[:2].rstrip('.').isdigit():
+                              cell.font = Font(bold=True, color='1F4E78')
+                          elif text.startswith('Subject:'):
+                              cell.font = Font(bold=True, color='375623')
+                  file_changed = True
+
               elif path.name == 'Weekly-Task-Report.xlsx':
                   ws = wb['Sheet1']
                   set_filter_and_freeze(ws, 13, 5)
+                  task_dates = [date(2026,9,28), date(2026,9,28), date(2026,9,29), date(2026,9,30), date(2026,10,1), date(2026,10,2), date(2026,10,3), date(2026,10,4)]
+                  for row, due_date in zip(range(14, 22), task_dates):
+                      ws.cell(row, 5).value = due_date
+                      ws.cell(row, 5).number_format = 'dd mmm yyyy'
                   file_changed = True
 
               if file_changed:
