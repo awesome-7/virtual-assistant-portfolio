@@ -26,7 +26,6 @@ jobs:
           from pathlib import Path
           from openpyxl import load_workbook
           from openpyxl.utils import get_column_letter
-          from datetime import datetime, date
 
           root = Path('Urban-Wear-NG')
           changed = []
@@ -54,17 +53,21 @@ jobs:
 
               if path.name == 'September-Customer-Order-Tracker.xlsx':
                   ws = wb['Sheet1']
-                  # Existing order rows are 2:9; summary is in columns I:J and F:G.
-                  ws['F11'] = '=COUNTIF(F2:F9,"Pending")'
-                  ws['G11'] = '=SUM(G2:G9)'
-                  ws['F12'] = '=COUNTIF(F2:F9,"Delivered")'
-                  ws['G12'] = '=MAX(G2:G9)'
+                  # Title row 1, headings row 2, eight orders rows 3:10.
+                  ws['J3'] = '=COUNTA(A3:A10)'
+                  ws['J4'] = '=COUNTIF(F3:F10,"Delivered")'
+                  ws['J5'] = '=COUNTIF(F3:F10,"Pending")'
+                  ws['J6'] = '=COUNTIF(F3:F10,"Cancelled")'
+                  ws['J7'] = '=SUM(G3:G10)'
+                  ws['F11'] = '=COUNTIF(F3:F10,"Pending")'
+                  ws['G11'] = '=SUM(G3:G10)'
+                  ws['F12'] = '=COUNTIF(F3:F10,"Delivered")'
+                  ws['G12'] = '=MAX(G3:G10)'
                   set_filter_and_freeze(ws, 2, 7)
                   file_changed = True
 
               elif path.name == 'Order-Management.xlsx':
                   ws = wb['Order tracker']
-                  # The sample contains ten order records in rows 2:11.
                   for row in range(2, 12):
                       cell = ws.cell(row, 4)
                       if isinstance(cell.value, (int, float)):
@@ -85,6 +88,11 @@ jobs:
                   summary['B6'] = '=COUNTIF(\'Order tracker\'!O2:O11,"Yes")'
                   summary['B7'] = "=SUM('Order tracker'!I2:I11)"
                   summary['B8'] = "=AVERAGE('Order tracker'!I2:I11)"
+                  summary['E2'] = '=COUNTIF(\'Order tracker\'!K2:K11,"Awaiting Payment")'
+                  summary['E3'] = '=COUNTIF(\'Order tracker\'!K2:K11,"Processing")'
+                  summary['E4'] = '=COUNTIF(\'Order tracker\'!K2:K11,"Shipped")'
+                  summary['E5'] = '=COUNTIF(\'Order tracker\'!K2:K11,"Delivered")'
+                  summary['E6'] = '=COUNTIF(\'Order tracker\'!K2:K11,"Cancelled")'
                   file_changed = True
 
               elif path.name == 'Scheduling.xlsx':
@@ -101,7 +109,6 @@ jobs:
 
               elif path.name == 'Task-Tracker.xlsx':
                   ws = wb['Sheet1']
-                  # Remove the unused ninth column after Notes.
                   if ws.max_column >= 9 and all(ws.cell(r, 9).value is None for r in range(1, ws.max_row + 1)):
                       ws.delete_cols(9)
                   set_filter_and_freeze(ws, 3, 8)
@@ -121,8 +128,11 @@ jobs:
                   ws = wb['Report']
                   set_filter_and_freeze(ws, 1, 10)
                   summary = wb['Report Summary']
-                  summary['B3'] = '=SUM(Report!H2:H11)'
-                  summary['B6'] = '=AVERAGE(Report!H2:H11)'
+                  summary['B3'] = '=SUM(Report!F2:F11)'
+                  summary['B4'] = '=SUM(Report!H2:H11)'
+                  summary['B5'] = '=SUMIF(Report!I2:I11,"Paid",Report!H2:H11)'
+                  summary['B6'] = '=SUMIF(Report!I2:I11,"Pending",Report!H2:H11)'
+                  summary['B7'] = '=AVERAGE(Report!H2:H11)'
                   file_changed = True
 
               elif path.name == 'Weekly-Task-Report.xlsx':
@@ -157,12 +167,8 @@ jobs:
               for ws in wb.worksheets:
                   rows = list(ws.iter_rows(values_only=True))
                   lines += [f'### Sheet: {ws.title}', f'- Dimensions: {ws.max_row} rows x {ws.max_column} columns']
-                  if not rows:
-                      lines += ['- Empty sheet', '']
-                      continue
-                  headers = list(rows[0])
-                  lines += [f'- First row: {headers!r}']
-                  lines += [f'- Non-empty rows: {sum(1 for row in rows if any(v is not None for v in row))}', '']
+                  if rows:
+                      lines += [f'- First row: {list(rows[0])!r}', f'- Non-empty rows: {sum(1 for row in rows if any(v is not None for v in row))}', '']
                   with (out / f'{path.stem}__{ws.title}.csv').open('w', newline='', encoding='utf-8-sig') as f:
                       csv.writer(f).writerows(rows)
               wb.close()
