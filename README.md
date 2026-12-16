@@ -30,8 +30,8 @@ See [Services Overview](Skills/Services-Overview.md) for a summary of the servic
 
 ## Tools
 
-- Google Sheets and Google Docs
-- Microsoft Excel and Microsoft Word
+- Google Sheets and Google Docs (used in practical portfolio work)
+- Microsoft Excel and Microsoft Word (familiarity)
 
 ## About this portfolio
 
@@ -39,4 +39,5 @@ Urban Wear NG is a practice scenario, not paid client work or employment. All re
 
 ## Contact
 
+- Email: [ebukafelix921@gmail.com](mailto:ebukafelix921@gmail.com)
 - GitHub: [@awesome-7](https://github.com/awesome-7)
