@@ -31,7 +31,7 @@ Urban Wear NG is a practice fashion-retail business scenario. This project demon
 
 ## Quality checks
 
-The workbooks have been reviewed and cleaned for consistent structure, filters, frozen headers, date alignment and key summary formulas. See the [Workbook Audit](Workbook-Audit.md) for the audit scope, sample figures and remaining recommendations.
+The portfolio contains 11 Excel workbooks. Ten operational workbooks are covered by the automated cleanup workflow; the Client Profile workbook is included as a reference document and is not modified by that workflow. The cleanup covers selected structure, filters, frozen headers, date alignment and key summary formulas. See the [Workbook Audit](Workbook-Audit.md) for the exact scope, sample figures and remaining recommendations.
 
 ## Project scope
 
