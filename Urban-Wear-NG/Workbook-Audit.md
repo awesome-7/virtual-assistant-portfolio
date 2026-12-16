@@ -1,7 +1,7 @@
 # Urban Wear NG Portfolio Workbook Audit
 
-Audit date: 13 December 2026  
-Scope: All 12 Excel workbooks in this practice portfolio. Eight operational workbooks have been cleaned and committed. The FAQ and response-template layouts and weekly report date alignment are included in the latest cleanup run.
+Audit date: 16 December 2026  
+Scope: All 11 Excel workbooks in this practice portfolio. Ten workbooks are covered by the automated cleanup workflow; Client Profile is included in the portfolio but is not modified by that workflow. The FAQ and response-template layouts and weekly report date alignment are included in the cleanup workflow.
 
 ## Portfolio assessment
 
